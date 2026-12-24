@@ -7,10 +7,10 @@ TOKEN = os.environ["FRAME_TOKEN"]
 if len(TOKEN) < 24: raise SystemExit("FRAME_TOKEN must be at least 24 characters")
 HOST = os.environ.get("HOST", "127.0.0.1"); PORT = int(os.environ.get("PORT", "8099"))
 SECONDS = int(os.environ.get("SECONDS_PER_PHOTO", "20"))
-SCREEN = (1280, 800)
+WIDE, TALL = (1280, 800), (800, 1280)  # the frame can lie on its side or stand upright
 FILL = os.environ.get("FILL", "auto")  # auto, crop (zoom whenever faces allow), fit (never trim) or bars
-PAIR = os.environ.get("PAIR", "1") == "1"  # upright photos may share the screen; the page picks partners at random
-HALF = (638, 800)  # one side of a shared screen, leaving a 4px white line between
+PAIR = os.environ.get("PAIR", "1") == "1"  # photos the other way round from the screen may share it; the page picks partners at random
+WIDE_HALF, TALL_HALF = (638, 800), (800, 638)  # one half of a shared screen, leaving a 4px white line between
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yunet.onnx")
 lock = threading.Lock(); cache = {"t": 0, "ids": None}  # None until Immich has answered once
 
@@ -27,7 +27,7 @@ def photos():
                 ids = []
                 for b in json.loads(api(f"/timeline/buckets?albumId={album}")[1]):
                     d = json.loads(api(f"/timeline/bucket?albumId={album}&timeBucket={b['timeBucket']}")[1])
-                    ids += [(i, bool(PAIR and r and r < 0.9)) for i, img, r in zip(d["id"], d["isImage"], d.get("ratio") or [None] * len(d["id"])) if img]
+                    ids += [(i, r or 1) for i, img, r in zip(d["id"], d["isImage"], d.get("ratio") or [None] * len(d["id"])) if img]
                 cache["ids"] = ids
             except Exception as e:  # keep showing the last good list
                 print("album refresh failed:", type(e).__name__, flush=True)
@@ -58,7 +58,7 @@ def window(length, size, spans):
     lo = max([0] + [end - size for _, end in spans]); hi = min([length - size] + [start for start, _ in spans])
     return None if lo > hi else min(max((length - size) * 0.4, lo), hi)
 
-def layout(im, screen=SCREEN):
+def layout(im, screen):
     """Fill the screen by trimming only if every face stays in; otherwise show the whole photo over a blurred copy."""
     sw, sh = screen
     kept = min(im.width * sh, im.height * sw) / max(im.width * sh, im.height * sw)
@@ -78,29 +78,34 @@ def layout(im, screen=SCREEN):
     return back
 
 @functools.lru_cache(maxsize=64)
-def picture(asset, half=False):
-    """Preview shrunk to the frame's 1280x800 screen so its slow chip can fade it smoothly."""
+def picture(asset, size):
+    """Preview shrunk to the size it is shown at, so the frame's slow chip can fade it smoothly."""
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(api(f"/assets/{asset}/thumbnail?size=preview")[1]))).convert("RGB")
-    im = layout(im, HALF if half else SCREEN)
+    im = layout(im, size)
     buf = io.BytesIO(); im.save(buf, "JPEG", quality=88)
     return "image/jpeg", buf.getvalue()
 
-def public_id(asset, half=False):
+def public_id(asset, size):
     """Stable name for a laid-out photo. Changes with the layout settings, so the frame refetches after a change."""
-    return hmac.new(TOKEN.encode(), f"{asset}|{FILL}|{HALF if half else SCREEN}|layout2".encode(), hashlib.sha256).hexdigest()[:24]
+    return hmac.new(TOKEN.encode(), f"{asset}|{FILL}|{size}|layout2".encode(), hashlib.sha256).hexdigest()[:24]
+
+def versions(ratio):
+    """Sizes to make of a photo: whole and half screen lying down, then whole and half standing up. None where it is never paired."""
+    return [WIDE, WIDE_HALF if PAIR and ratio < 0.9 else None, TALL, TALL_HALF if PAIR and ratio > 1 / 0.9 else None]
 
 def files():
-    """Every picture the frame should hold: id -> (asset, is it a half-width one)."""
-    return {public_id(a, h): (a, h) for a, upright in photos() or [] for h in ([False, True] if upright else [False])}
+    """Every picture the frame should hold: id -> (asset, size)."""
+    return {public_id(a, size): (a, size) for a, r in photos() or [] for size in versions(r) if size}
 
 PAGE = """<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>Photos</title>
-<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;user-select:none}:fullscreen{cursor:none}.s{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity 1.5s;will-change:opacity}.s img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}.two img{width:49.84375%}.two img+img{left:50.15625%}.two:after{content:'';position:absolute;top:0;bottom:0;left:49.84375%;width:.3125%;background:#fff}#msg{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);padding:10px 24px;border-radius:24px;background:rgba(0,0,0,.6);color:#fff;font:24px sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.s.on,#msg.on{opacity:1}</style>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;user-select:none}:fullscreen{cursor:none}.s{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;transition:opacity 1.5s;will-change:opacity}.s img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}.two img{width:49.84375%}.two img+img{left:50.15625%}.two:after{content:'';position:absolute;top:0;bottom:0;left:49.84375%;width:.3125%;background:#fff}@media(orientation:portrait){.two img{width:100%;height:49.84375%}.two img+img{left:0;top:50.15625%}.two:after{left:0;right:0;width:auto;top:49.84375%;bottom:auto;height:.3125%}}#msg{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);padding:10px 24px;border-radius:24px;background:rgba(0,0,0,.6);color:#fff;font:24px sans-serif;opacity:0;transition:opacity .3s;pointer-events:none}.s.on,#msg.on{opacity:1}</style>
 <div class=s id=a></div><div class=s id=b></div><div id=msg></div><script>
-var VERSION='@VERSION@',SECS=@SECS@,STORE='photos-v1',el=[a,b],cur=0,ids=[],pics=[],order=[],lastId='',canStore=!!(window.caches&&navigator.serviceWorker),started=false,busy=false,seen=[],pos=-1,paused=false,moving=false,timer=0,sayTimer=0,resumeTimer=0;
+var VERSION='@VERSION@',SECS=@SECS@,STORE='photos-v1',el=[a,b],cur=0,ids=[],pics=[],order=[],lastId='',canStore=!!(window.caches&&navigator.serviceWorker),started=false,busy=false,seen=[],pos=-1,paused=false,moving=false,timer=0,sayTimer=0,resumeTimer=0,turnTimer=0,upright=tall();
+function tall(){return innerHeight>innerWidth}
 function url(p){return new URL(p,location.href.split(/[?#]/)[0]).href}
 function get(p){var c=new AbortController(),t=setTimeout(function(){c.abort()},30000);return fetch(url(p),{signal:c.signal,cache:'no-store',headers:{'X-Sync':'1'}}).then(function(r){if(!r.ok)throw Error(r.status);return r.blob().then(function(b){clearTimeout(t);return new Response(b,{headers:{'Content-Type':r.headers.get('Content-Type')}})})})}
 function has(s){return s.split('+').every(function(i){return ids.indexOf(i)>=0})}
-function use(list,p){ids=list;pics=p||list.map(function(i){return [i,null]});order=order.filter(has);if(!started&&ids.length){started=true;step(1)}}
+function use(list,p){ids=list;pics=p||list.map(function(i){return [i,null,i,null]});order=order.filter(has);if(!started&&ids.length){started=true;step(1)}}
 // Copy the album onto this device: add what is new, then drop what has left the album.
 async function sync(){
   if(busy)return;busy=true;
@@ -119,13 +124,23 @@ async function sync(){
     fetch(url('stat?stored='+(await store.keys()).length+'&photos='+d.ids.length)).catch(function(){});
   }catch(e){}finally{busy=false}
 }
-async function stored(){try{var s=await caches.open(STORE),r=await s.match(url('list'));if(!r)return;var d=await r.json(),ok=[];for(var i of d.ids)if(await s.match(url('img/'+i)))ok.push(i);use(ok,d.photos&&d.photos.filter(function(p){return ok.indexOf(p[0])>=0}).map(function(p){return [p[0],ok.indexOf(p[1])>=0?p[1]:null]}))}catch(e){}}
+async function stored(){try{var s=await caches.open(STORE),r=await s.match(url('list'));if(!r)return;var d=await r.json(),ok=[];for(var i of d.ids)if(await s.match(url('img/'+i)))ok.push(i);use(ok,d.photos&&d.photos.map(function(p){return [0,1,2,3].map(function(k){return ok.indexOf(p[k])>=0?p[k]:null})}))}catch(e){}}
 function mix(o){o=o.slice();for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}return o}
-// One round of screens, dealt afresh each time: about one upright photo in three gets the screen to itself, the rest get a random partner.
-function deal(){var out=[],w=null;mix(pics).forEach(function(p){if(!p[1]||Math.random()<1/3)out.push(p[0]);else if(!w)w=p;else{out.push(w[1]+'+'+p[1]);w=null}});if(w)out.push(w[0]);var o=mix(out);if(o.length>1&&o[o.length-1]===lastId)o.unshift(o.pop());return o}
+// Each photo is [whole, half] for a frame lying down, then the same for one standing up. Until the right one has arrived, use the other.
+function whole(p){return upright?p[2]||p[0]:p[0]||p[2]}
+function half(p){return p[upright?3:1]}
+// One round of screens, dealt afresh each time: of the photos shaped the other way from the screen, about one in three gets it to itself, the rest get a random partner.
+function deal(){var out=[],w=null;mix(pics.filter(whole)).forEach(function(p){if(!half(p)||Math.random()<1/3)out.push(whole(p));else if(!w)w=p;else{out.push(half(w)+'+'+half(p));w=null}});if(w)out.push(whole(w));var o=mix(out);if(o.length>1&&o[o.length-1]===lastId)o.unshift(o.pop());return o}
+// The frame was turned: show the same photo again in its version for this way up, and deal new screens.
+function turned(){
+  clearTimeout(turnTimer);if(tall()===upright)return;if(moving){turnTimer=setTimeout(turned,200);return}
+  upright=tall();order=[];seen=[];pos=-1;var first=lastId.split('+')[0],p=pics.filter(function(p){return p.indexOf(first)>=0})[0];
+  if(p&&whole(p))order=[whole(p)];if(started)step(1,true);
+}
+addEventListener('resize',function(){clearTimeout(turnTimer);turnTimer=setTimeout(turned,300)});
 async function source(id){if(canStore){var r=await (await caches.open(STORE)).match(url('img/'+id));if(r)return URL.createObjectURL(await r.blob())}return url('img/'+id)}
 function free(im){if(im.src.indexOf('blob:')===0)URL.revokeObjectURL(im.src)}
-// A screen is one photo, or two side by side. They are placed by the page, not merged on a canvas: this frame's graphics chip draws merged ones solid green.
+// A screen is one photo, or two sharing it. They are placed by the page, not merged on a canvas: this frame's graphics chip draws merged ones solid green.
 async function show(id,quick){
   var box=el[1-cur],ims=[];
   try{for(var p of id.split('+')){var im=new Image();ims.push(im);im.src=await source(p);await im.decode()}}catch(e){ims.forEach(free);return false}
@@ -189,7 +204,7 @@ class H(BaseHTTPRequestHandler):
             elif path == "/list":
                 items = photos()
                 if items is None: self.out(503, "text/plain", b"album not loaded yet")  # never report an empty album by mistake
-                else: self.out(200, "application/json", json.dumps({"version": VERSION, "count": len(items), "ids": list(files()), "photos": [[public_id(a), public_id(a, True) if u else None] for a, u in items]}).encode())
+                else: self.out(200, "application/json", json.dumps({"version": VERSION, "count": len(items), "ids": list(files()), "photos": [[size and public_id(a, size) for size in versions(r)] for a, r in items]}).encode())
             elif path == "/stat": print("stat", q[:100], flush=True); self.out(200, "text/plain", b"ok")
             elif path.startswith("/img/"):
                 found = files().get(path[5:])

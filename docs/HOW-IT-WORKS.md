@@ -13,7 +13,7 @@
 One Python file, `server/server.py`.
 
 - **Reads one album** through its share link, so it never holds an Immich account or API key. The list is refreshed every 5 minutes. If Immich is down it keeps the last good list and never reports an empty album by mistake.
-- **Prepares each picture** at 1280x800 so the slow chip can fade smoothly.
+- **Prepares each picture** at 1280x800 and 800x1280, for a frame lying down or standing up, so the slow chip can fade smoothly.
 - **Keeps faces in frame.** YuNet looks for faces at two sizes, for small and close-up faces. The crop is moved so every face stays in, with room for hair and chin. If that's impossible, the whole photo is shown over a blurred, darkened copy. It can only protect faces it detects.
 - **Guards the address.** Everything outside `/FRAME_TOKEN/` returns 404. Photo names are scrambled with the token, so Immich's own ids are never shown.
 - **Drops root** once it has started.
@@ -21,7 +21,7 @@ One Python file, `server/server.py`.
 ## The page
 - A service worker lets the page open with no network, and Cache Storage holds the photos. Every 5 minutes it adds what's new, then removes what has left the album.
 - When the server is updated, the page notices and reloads itself.
-- Photos play in random order, each once per round. About one upright photo in three gets the screen to itself; the rest get a random partner.
+- Photos play in random order, each once per round. About one upright photo in three gets the screen to itself; the rest get a random partner. When the frame stands upright, the same goes for landscape photos, stacked in pairs.
 
 ## The home app
 About 250 lines of Java, no libraries.

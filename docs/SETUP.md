@@ -35,7 +35,7 @@ Anyone with the full address can see the album, so never post it.
 | `SHARE_KEY` | From step 1 |
 | `FRAME_TOKEN` | From step 2 |
 | `FILL` | `auto` (default): fill the screen if no face is lost and at least 70% of the photo stays. `crop`: fill whenever faces allow. `fit`: never trim. `bars`: never trim, black bars |
-| `PAIR` | `1` (default): upright photos may share the screen. `0`: one at a time |
+| `PAIR` | `1` (default): two photos may share the screen. `0`: one at a time |
 | `SECONDS_PER_PHOTO` | `20` by default |
 
 ### On Unraid instead

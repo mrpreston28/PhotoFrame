@@ -7,7 +7,8 @@ Turns a cheap Android WiFi photo frame into a display for an [Immich](https://im
 - Shows one Immich shared album. Add a photo in Immich and it appears on the frame by itself, usually within 10 minutes.
 - Saves every photo on the frame, so it plays and even starts up with no internet.
 - Fills the screen without cutting off faces. If a crop would lose a face, the whole photo is shown over a blurred background.
-- Shows upright photos side by side, with new random partners each time through the album.
+- Works lying down or standing up, and switches by itself when the frame is turned.
+- Shows upright photos side by side, or landscape photos stacked when the frame stands upright, with new random partners each time through the album.
 - Tap left or right for the previous or next photo, or the middle to pause.
 - Swipe down for a brightness slider and a WiFi button. No PC is needed to join a new network.
 - Dims itself at night.
@@ -33,7 +34,7 @@ Only the slideshow server is reachable from outside, and only at an address cont
 | Original app | Uhale (`com.zeasn.frame`) |
 | Sensors | Touch and motion only. Android lists a light sensor, but there isn't one |
 
-Other Android frames may work, but the package names, partitions and root access will differ. The server also works with any modern browser, though pictures are prepared for 1280x800.
+Other Android frames may work, but the package names, partitions and root access will differ. The server also works with any modern browser, though pictures are prepared for 1280x800 and 800x1280.
 
 ## Start here
 

@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
@@ -120,9 +121,11 @@ public class SliderService extends Service implements Runnable {
             }
         });
         box.addView(wifi, new LinearLayout.LayoutParams(130, 70));
-        try { wm.addView(box, params(110, 1000, 24)); panel = box; keep(); }
+        try { wm.addView(box, params(110, Math.min(1000, getResources().getDisplayMetrics().widthPixels - 40), 24)); panel = box; keep(); }
         catch (RuntimeException e) { Log.w("PhotoFrameHome", "could not show the slider", e); }
     }
+
+    @Override public void onConfigurationChanged(Configuration c) { hide(); } // the frame was turned; the next pull makes one that fits
 
     private void keep() { handler.removeCallbacks(this); handler.postDelayed(this, HIDE_MS); }
 
