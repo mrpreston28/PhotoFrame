@@ -4,7 +4,14 @@ Turns a cheap Android WiFi photo frame into a display for an [Immich](https://im
 
 ## Why it was built this way
 
-The frame is stuck on **Android 6**. We found no newer firmware for it, and the first choice, Kiosk Satellite, needs Android 7 or later. So this project uses an older Fully Kiosk Browser that still runs on Android 6, a small slideshow server that does the heavy work, and a tiny home app for the rest. On a frame with a newer Android, an off-the-shelf app may be all you need.
+The frame is stuck on **Android 6**. We found no newer firmware for it, and the first choice, Kiosk Satellite, needs Android 7 or later. So this project uses an older Fully Kiosk Browser that still runs on Android 6, a small slideshow server that does the heavy work, and a tiny home app for the rest.
+
+Two ready-made Immich slideshows are worth a look first:
+
+- **[ImmichFrame](https://github.com/immichFrame/ImmichFrame)**: we had this running before building our own.
+- **[Immich Kiosk](https://github.com/damongolding/immich-kiosk)**: we only read up on this one.
+
+Both have more features than this project. We didn't use them because, when we looked in December 2026, neither could keep playing from photos stored on the frame when the internet is down. If your frame will always be online, or runs a newer Android, one of these may be all you need.
 
 ## What it does
 
