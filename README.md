@@ -2,6 +2,8 @@
 
 Turns a cheap Android WiFi photo frame into a display for an [Immich](https://immich.app) album. The frame can sit on **a completely different network** from the Immich server (a relative's house, for example), needs no VPN on their side, and keeps playing when the internet goes down.
 
+> **Tested on one frame only.** Everything here runs on our Euphro WF133, but nobody has followed the guide from start to finish on a fresh one yet. Back up the firmware first, and expect differences on other models.
+
 ## Why it was built this way
 
 The frame is stuck on **Android 6**. We found no newer firmware for it, and the first choice, Kiosk Satellite, needs Android 7 or later. So this project uses an older Fully Kiosk Browser that still runs on Android 6, a small slideshow server that does the heavy work, and a tiny home app for the rest.
@@ -71,7 +73,11 @@ Not included, on purpose: the manufacturer's firmware (back up your own), the th
 
 - [Immich](https://immich.app), [Tailscale](https://tailscale.com), [Fully Kiosk Browser](https://www.fully-kiosk.com)
 - [VirtualSoftKeys](https://github.com/DaxiaK/VirtualSoftKeys) (Apache 2.0) for the on-screen buttons
-- [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) face detection model from OpenCV Zoo (MIT), included as `server/yunet.onnx`
+- [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) face detection model from OpenCV Zoo (MIT), included as `server/yunet.onnx` with its license in `server/yunet-LICENSE.txt`
 - ISRG Root X1 certificate from [Let's Encrypt](https://letsencrypt.org/certificates/)
 
 This is an independent project, not connected with Euphro, Uhale, Immich or any of the above.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The YuNet model has its own MIT license, linked above. The apps you download separately have their own terms.
