@@ -189,6 +189,7 @@ Out of the box it dims to brightness 13 (of 255) from 9 PM to 7 AM. To change th
     adb shell am broadcast -n com.photoframe.home/.Dimmer --ei from 1260 --ei to 420 --ei level 13
 
 ## 11. Test before giving it away
+- [ ] Turn the frame upright and back, and check that the photos refit the screen each time
 - [ ] Turn the WiFi off, restart the frame, and check that photos still play
 - [ ] Join a different network using the pull-down WiFi button
 - [ ] Leave it running overnight
