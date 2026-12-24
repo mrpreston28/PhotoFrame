@@ -21,7 +21,7 @@ Both have more features than this project. We didn't use them because, when we l
 - Works lying down or standing up, and switches by itself when the frame is turned.
 - Shows upright photos side by side, or landscape photos stacked when the frame stands upright, with new random partners each time through the album.
 - Tap left or right for the previous or next photo, or the middle to pause.
-- Swipe down for a brightness slider and a WiFi button. No PC is needed to join a new network.
+- Swipe down for a brightness slider, a WiFi button, and a line that says whether the frame is connected, downloading new photos or offline. No PC is needed to join a new network.
 - Dims itself at night.
 - Goes straight to the photos after a power cut, and whenever Home or Back is pressed.
 - Replaces the frame's original app and turns off its third-party firmware updater.

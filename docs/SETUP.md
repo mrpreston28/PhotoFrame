@@ -148,7 +148,7 @@ The frame has no Back or Home button.
     adb shell settings put secure enabled_accessibility_services tw.com.daxia.virtualsoftkeys/tw.com.daxia.virtualsoftkeys.service.ServiceFloating
     adb shell settings put secure accessibility_enabled 1
 
-Open VirtualSoftKeys, set **Disappear** to 5s and drag **Gesture height** to about three quarters. The default swipe strip is only 10 pixels tall and very easy to miss.
+Open VirtualSoftKeys, set **Disappear** to 5s and drag **Gesture height** to about three quarters. The default swipe strip is only 10 pixels tall and very easy to miss. Portrait and landscape have separate settings, so turn the frame and set the height both ways up.
 
 ## 8. Make ours the home app (do this last)
 **A frame with no working home app hangs at the startup screen.** So first check that ours opens the slideshow:

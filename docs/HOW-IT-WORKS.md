@@ -25,13 +25,14 @@ One Python file, `server/server.py`.
 - Photos play in random order, each once per round. About one upright photo in three gets the screen to itself; the rest get a random partner. When the frame stands upright, the same goes for landscape photos, stacked in pairs.
 
 ## The home app
-About 250 lines of Java, no libraries.
+About 400 lines of Java, no libraries.
 
 - `HomeActivity`: a black page that opens Fully at once. It never relaunches faster than every 3 seconds, in case Fully keeps closing.
-- `SliderService`: an invisible strip along the top edge that opens the brightness slider and WiFi button.
+- `SliderService`: an invisible strip along the top edge that opens the brightness slider, WiFi button and connection status.
+- `Link`: hears from the page how syncing is going, and asks it to check again when the panel is opened. It listens on `127.0.0.1:8098` only, so nothing outside the frame can reach it.
 - `Dimmer`: changes brightness only when day turns to night or back, and remembers the level used in each. It uses alarms, so it works offline.
 
-It asks for permission to change settings (brightness), draw over other apps (the slider) and start at boot. It has no internet permission.
+It asks for permission to change settings (brightness), draw over other apps (the slider) and start at boot. It also holds the internet permission, because Android asks for that even to listen on the device itself; the app never connects to anything.
 
 ## Problems we hit
 

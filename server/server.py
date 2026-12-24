@@ -12,7 +12,7 @@ FILL = os.environ.get("FILL", "auto")  # auto, crop (zoom whenever faces allow),
 PAIR = os.environ.get("PAIR", "1") == "1"  # photos the other way round from the screen may share it; the page picks partners at random
 WIDE_HALF, TALL_HALF = (638, 800), (800, 638)  # one half of a shared screen, leaving a 4px white line between
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yunet.onnx")
-lock = threading.Lock(); cache = {"t": 0, "ids": None}  # None until Immich has answered once
+lock = threading.Lock(); cache = {"t": 0, "ids": None, "ok": False}  # ok: Immich answered last time. ids: None until Immich has answered once
 
 def api(path):
     sep = "&" if "?" in path else "?"
@@ -28,8 +28,9 @@ def photos():
                 for b in json.loads(api(f"/timeline/buckets?albumId={album}")[1]):
                     d = json.loads(api(f"/timeline/bucket?albumId={album}&timeBucket={b['timeBucket']}")[1])
                     ids += [(i, r or 1) for i, img, r in zip(d["id"], d["isImage"], d.get("ratio") or [None] * len(d["id"])) if img]
-                cache["ids"] = ids
+                cache["ids"] = ids; cache["ok"] = True
             except Exception as e:  # keep showing the last good list
+                cache["ok"] = False
                 print("album refresh failed:", type(e).__name__, flush=True)
             cache["t"] = time.time() if cache["ids"] is not None else time.time() - 270  # retry sooner until first success
         return cache["ids"]
@@ -106,23 +107,30 @@ function url(p){return new URL(p,location.href.split(/[?#]/)[0]).href}
 function get(p){var c=new AbortController(),t=setTimeout(function(){c.abort()},30000);return fetch(url(p),{signal:c.signal,cache:'no-store',headers:{'X-Sync':'1'}}).then(function(r){if(!r.ok)throw Error(r.status);return r.blob().then(function(b){clearTimeout(t);return new Response(b,{headers:{'Content-Type':r.headers.get('Content-Type')}})})})}
 function has(s){return s.split('+').every(function(i){return ids.indexOf(i)>=0})}
 function use(list,p){ids=list;pics=p||list.map(function(i){return [i,null,i,null]});order=order.filter(has);if(!started&&ids.length){started=true;step(1)}}
+// Tell the frame's home app how things stand, for its pull-down panel. Only on the frame: the app listens on the device itself.
+var APP=/; wv\\)|Fully/.test(navigator.userAgent)?'http://127.0.0.1:8098/':'',retry=0;
+function tell(state,n,pct){if(APP)fetch(APP+'status?state='+state+'&n='+(n||0)+'&pct='+(pct||0)).catch(function(){})}
+// The app answers this when the panel is opened, so the panel shows a fresh check.
+async function asked(){for(;;){try{var r=await fetch(APP+'ask');if(await r.text()==='check')sync()}catch(e){await new Promise(function(f){setTimeout(f,30000)})}}}
 // Copy the album onto this device: add what is new, then drop what has left the album.
 async function sync(){
-  if(busy)return;busy=true;
+  if(busy)return;busy=true;clearTimeout(retry);
   try{
     var res=await get('list'),d=await res.clone().json();
     if(d.version!==VERSION){if(canStore){var pg=await get('./');await (await caches.open(STORE)).put(url('./'),pg)}location.reload();return}
-    if(!canStore){use(d.ids,d.photos);return}
+    if(!canStore){use(d.ids,d.photos);tell(d.immich?'ok':'immich',d.count);return}
     var store=await caches.open(STORE),have={};(await store.keys()).forEach(function(q){have[q.url]=1});
     // The saved page must be this version too: after an update the frame may have loaded this page fresh while still holding an old copy for offline starts.
     var kept=await store.match(url('./'));
     if(!kept||(await kept.text()).indexOf("VERSION='"+VERSION+"'")<0)await store.put(url('./'),await get('./'));
-    use(d.ids,d.photos);var complete=true;
-    for(var i of d.ids){if(have[url('img/'+i)])continue;try{await store.put(url('img/'+i),await get('img/'+i))}catch(e){complete=false}}
+    use(d.ids,d.photos);var complete=true,want=d.ids.filter(function(i){return !have[url('img/'+i)]}),fresh=d.photos.filter(function(p){return p.some(function(i){return want.indexOf(i)>=0})}).length,done=0;
+    for(var i of want){tell('busy',fresh,Math.floor(100*done++/want.length));try{await store.put(url('img/'+i),await get('img/'+i))}catch(e){complete=false}}
     await store.put(url('list'),res);
     if(complete)for(var q of await store.keys()){var m=q.url.match(/\\/img\\/([0-9a-f]+)$/);if(m&&d.ids.indexOf(m[1])<0)await store.delete(q)}
+    if(!complete)retry=setTimeout(sync,60000);
+    tell(!complete?'partial':d.immich?'ok':'immich',d.count);
     fetch(url('stat?stored='+(await store.keys()).length+'&photos='+d.ids.length)).catch(function(){});
-  }catch(e){}finally{busy=false}
+  }catch(e){tell('offline');retry=setTimeout(sync,60000)}finally{busy=false}
 }
 async function stored(){try{var s=await caches.open(STORE),r=await s.match(url('list'));if(!r)return;var d=await r.json(),ok=[];for(var i of d.ids)if(await s.match(url('img/'+i)))ok.push(i);use(ok,d.photos&&d.photos.map(function(p){return [0,1,2,3].map(function(k){return ok.indexOf(p[k])>=0?p[k]:null})}))}catch(e){}}
 function mix(o){o=o.slice();for(var i=o.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t}return o}
@@ -167,7 +175,7 @@ addEventListener('keydown',function(e){var k={ArrowLeft:'back',ArrowRight:'forwa
 addEventListener('dblclick',function(e){var x=e.clientX/innerWidth;if(x<1/3||x>2/3)return;if(document.fullscreenElement)document.exitFullscreen();else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(function(){})});
 (async function(){
   if(canStore){try{await navigator.serviceWorker.register(url('sw.js'),{scope:url('./')})}catch(e){}await stored()}
-  sync();setInterval(sync,300000);addEventListener('online',function(){setTimeout(sync,3000)});
+  sync();if(APP)asked();setInterval(sync,300000);addEventListener('online',function(){setTimeout(sync,3000)});
 })();
 </script>"""
 
@@ -204,7 +212,7 @@ class H(BaseHTTPRequestHandler):
             elif path == "/list":
                 items = photos()
                 if items is None: self.out(503, "text/plain", b"album not loaded yet")  # never report an empty album by mistake
-                else: self.out(200, "application/json", json.dumps({"version": VERSION, "count": len(items), "ids": list(files()), "photos": [[size and public_id(a, size) for size in versions(r)] for a, r in items]}).encode())
+                else: self.out(200, "application/json", json.dumps({"version": VERSION, "immich": cache["ok"], "count": len(items), "ids": list(files()), "photos": [[size and public_id(a, size) for size in versions(r)] for a, r in items]}).encode())
             elif path == "/stat": print("stat", q[:100], flush=True); self.out(200, "text/plain", b"ok")
             elif path.startswith("/img/"):
                 found = files().get(path[5:])

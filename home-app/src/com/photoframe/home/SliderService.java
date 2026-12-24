@@ -20,15 +20,17 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-/** Swipe down from the top edge of the screen to get a brightness slider and a Wi-Fi button. Hides 5 s after the last touch, or on a tap elsewhere. */
+/** Swipe down from the top edge of the screen to get a brightness slider, a Wi-Fi button and the connection status. Hides 8 s after the last touch, or on a tap elsewhere. */
 public class SliderService extends Service implements Runnable {
     private static final int STRIP = 36, PULL = 30, STEPS = 1000, LOWEST = 4; // pixels, slider steps, brightness
-    private static final long HIDE_MS = 5000;
+    private static final long HIDE_MS = 8000;
     private final Handler handler = new Handler();
     private WindowManager wm;
     private View strip;
     private LinearLayout panel;
     private SeekBar bar;
+    private TextView status;
+    private Link link;
     private float downY;
 
     static void start(Context c) {
@@ -57,6 +59,7 @@ public class SliderService extends Service implements Runnable {
             Log.w("PhotoFrameHome", "could not add the slider", e);
             strip = null;
         }
+        if (link == null) { link = new Link(this); link.start(); }
         return START_STICKY;
     }
 
@@ -70,7 +73,8 @@ public class SliderService extends Service implements Runnable {
 
     private void show() {
         if (panel != null) return;
-        final LinearLayout box = new LinearLayout(this) {
+        final LinearLayout box = new LinearLayout(this);
+        final LinearLayout both = new LinearLayout(this) {
             @Override public boolean dispatchTouchEvent(MotionEvent e) {
                 if (e.getAction() == MotionEvent.ACTION_OUTSIDE) { hide(); return true; }
                 keep();
@@ -80,7 +84,8 @@ public class SliderService extends Service implements Runnable {
         GradientDrawable back = new GradientDrawable();
         back.setColor(0xE6202020);
         back.setCornerRadius(28);
-        box.setBackground(back);
+        both.setBackground(back);
+        both.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPadding(36, 0, 28, 0);
         TextView label = new TextView(this);
@@ -121,11 +126,26 @@ public class SliderService extends Service implements Runnable {
             }
         });
         box.addView(wifi, new LinearLayout.LayoutParams(130, 70));
-        try { wm.addView(box, params(110, Math.min(1000, getResources().getDisplayMetrics().widthPixels - 40), 24)); panel = box; keep(); }
+        both.addView(box, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 100));
+        status = new TextView(this);
+        status.setTextSize(20);
+        status.setGravity(Gravity.CENTER_VERTICAL);
+        status.setPadding(36, 0, 28, 14);
+        both.addView(status, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 76));
+        if (link != null) link.ask(); // have the slideshow check now
+        try { wm.addView(both, params(176, Math.min(1000, getResources().getDisplayMetrics().widthPixels - 40), 24)); panel = both; refresh.run(); keep(); }
         catch (RuntimeException e) { Log.w("PhotoFrameHome", "could not show the slider", e); }
     }
 
     @Override public void onConfigurationChanged(Configuration c) { hide(); } // the frame was turned; the next pull makes one that fits
+
+    private final Runnable refresh = new Runnable() {
+        @Override public void run() {
+            if (panel == null || link == null) return;
+            link.describe(status);
+            handler.postDelayed(this, 500);
+        }
+    };
 
     private void keep() { handler.removeCallbacks(this); handler.postDelayed(this, HIDE_MS); }
 
@@ -133,6 +153,7 @@ public class SliderService extends Service implements Runnable {
 
     private void hide() {
         handler.removeCallbacks(this);
+        handler.removeCallbacks(refresh);
         if (panel == null) return;
         final View old = panel;
         panel = null;
@@ -141,6 +162,8 @@ public class SliderService extends Service implements Runnable {
 
     @Override public void onDestroy() {
         hide();
+        if (link != null) link.close();
+        link = null;
         if (strip != null) wm.removeView(strip);
         strip = null;
         super.onDestroy();
