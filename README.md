@@ -2,6 +2,10 @@
 
 Turns a cheap Android WiFi photo frame into a display for an [Immich](https://immich.app) album. The frame can sit on **a completely different network** from the Immich server (a relative's house, for example), needs no VPN on their side, and keeps playing when the internet goes down.
 
+## Why it was built this way
+
+The frame is stuck on **Android 6**. We found no newer firmware for it, and the first choice, Kiosk Satellite, needs Android 7 or later. So this project uses an older Fully Kiosk Browser that still runs on Android 6, a small slideshow server that does the heavy work, and a tiny home app for the rest. On a frame with a newer Android, an off-the-shelf app may be all you need.
+
 ## What it does
 
 - Shows one Immich shared album. Add a photo in Immich and it appears on the frame by itself, usually within 10 minutes.

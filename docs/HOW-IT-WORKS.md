@@ -6,6 +6,7 @@
 |---|---|
 | The frame's own app (Uhale) | Tied to the maker's cloud, and the frame shipped with a third-party firmware updater (Adups) |
 | Stock Android or a newer version | We found no ready-made firmware for this board, and a failed attempt could kill the frame. Its built-in root was enough to replace the software that mattered |
+| Kiosk Satellite | The first choice, but it needs Android 7 or later and this frame is stuck on Android 6 |
 | Opening Immich to the internet | Puts the whole photo library at risk for the sake of one album |
 | ImmichFrame, Immich Kiosk | Both good, with more features. But when we looked (December 2026) neither could play photos stored on the frame with no connection. Kiosk's "offline mode" stores them on the server |
 
