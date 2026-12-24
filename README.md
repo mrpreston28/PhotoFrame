@@ -1,1 +1,65 @@
-# PhotoFrame
+# Euphro WF133 photo frame + Immich
+
+Turns a cheap Android WiFi photo frame into a display for an [Immich](https://immich.app) album. The frame can sit on **a completely different network** from the Immich server (a relative's house, for example), needs no VPN on their side, and keeps playing when the internet goes down.
+
+## What it does
+
+- Shows one Immich shared album. Add a photo in Immich and it appears on the frame by itself, usually within 10 minutes.
+- Saves every photo on the frame, so it plays and even starts up with no internet.
+- Fills the screen without cutting off faces. If a crop would lose a face, the whole photo is shown over a blurred background.
+- Shows upright photos side by side, with new random partners each time through the album.
+- Tap left or right for the previous or next photo, or the middle to pause.
+- Swipe down for a brightness slider and a WiFi button. No PC is needed to join a new network.
+- Dims itself at night.
+- Goes straight to the photos after a power cut, and whenever Home or Back is pressed.
+- Replaces the frame's original app and turns off its third-party firmware updater.
+
+## How it fits together
+
+```
+Immich album ──share link──> slideshow server ──Tailscale Funnel──> internet ──> frame
+(home network)               (Docker, home network)  (public HTTPS)              Fully Kiosk Browser + small home app
+```
+
+Only the slideshow server is reachable from outside, and only at an address containing a long secret token. Immich itself stays private.
+
+## Hardware
+
+| | |
+|---|---|
+| Frame | Euphro WF133, 13.3", 1280x800 |
+| Chip | Rockchip RK3126, 1 GB RAM |
+| System | Android 6.0.1, build `D101_WF133_20250808`, WebView 106, root (`su`) already included |
+| Original app | Uhale (`com.zeasn.frame`) |
+| Sensors | Touch and motion only. Android lists a light sensor, but there isn't one |
+
+Other Android frames may work, but the package names, partitions and root access will differ. The server also works with any modern browser, though pictures are prepared for 1280x800.
+
+## Start here
+
+1. **[Setup guide](docs/SETUP.md)**: every step, from an empty server to a finished frame.
+2. **[How it works, and what went wrong](docs/HOW-IT-WORKS.md)**: design choices, problems we hit and their fixes.
+
+## What's in here
+
+| Folder | Contents |
+|---|---|
+| `server/` | The slideshow server: one Python file, its Dockerfile and the face detection model |
+| `home-app/` | Small Android home app: opens the slideshow, brightness slider, WiFi button, night dimming. Source, build script and ready-made APK |
+| `frame/` | Firmware backup script, boot message maker, and the certificate Android 6 is missing |
+| `docs/` | The guides |
+
+Not included, on purpose: the manufacturer's firmware (back up your own), the third-party apps (linked in the guide), and any keys or addresses.
+
+## Before you start
+
+**This can leave a frame stuck at its startup screen.** Follow the order in the guide, make the backup first, and keep USB connected until the end. Restoring the firmware backup has never been tested. You do this at your own risk.
+
+## Credits
+
+- [Immich](https://immich.app), [Tailscale](https://tailscale.com), [Fully Kiosk Browser](https://www.fully-kiosk.com)
+- [VirtualSoftKeys](https://github.com/DaxiaK/VirtualSoftKeys) (Apache 2.0) for the on-screen buttons
+- [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet) face detection model from OpenCV Zoo (MIT), included as `server/yunet.onnx`
+- ISRG Root X1 certificate from [Let's Encrypt](https://letsencrypt.org/certificates/)
+
+This is an independent project, not connected with Euphro, Uhale, Immich or any of the above.

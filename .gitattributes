@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.py text eol=lf
+Dockerfile text eol=lf
+*.pem text eol=lf
+*.apk binary
+*.onnx binary

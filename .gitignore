@@ -1,0 +1,18 @@
+# Secrets
+config.env
+*.env
+!config.example.env
+secrets.txt
+*.keystore
+*-preferences.xml
+# Firmware backups and vendor files (large, not ours to share)
+*.img
+firmware-backup/
+framework-res.apk
+Fully-Kiosk-Browser*.apk
+tw.com.daxia.virtualsoftkeys*.apk
+# Build output
+home-app/out/
+bootanimation.zip
+bootanimation.png
+__pycache__/
