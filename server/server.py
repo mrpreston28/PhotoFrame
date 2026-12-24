@@ -109,7 +109,9 @@ async function sync(){
     if(d.version!==VERSION){if(canStore){var pg=await get('./');await (await caches.open(STORE)).put(url('./'),pg)}location.reload();return}
     if(!canStore){use(d.ids,d.photos);return}
     var store=await caches.open(STORE),have={};(await store.keys()).forEach(function(q){have[q.url]=1});
-    if(!have[url('./')])await store.put(url('./'),await get('./'));
+    // The saved page must be this version too: after an update the frame may have loaded this page fresh while still holding an old copy for offline starts.
+    var kept=await store.match(url('./'));
+    if(!kept||(await kept.text()).indexOf("VERSION='"+VERSION+"'")<0)await store.put(url('./'),await get('./'));
     use(d.ids,d.photos);var complete=true;
     for(var i of d.ids){if(have[url('img/'+i)])continue;try{await store.put(url('img/'+i),await get('img/'+i))}catch(e){complete=false}}
     await store.put(url('list'),res);

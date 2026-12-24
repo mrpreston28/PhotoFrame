@@ -42,6 +42,7 @@ It asks for permission to change settings (brightness), draw over other apps (th
 | Public address won't open | Android 6 doesn't trust Let's Encrypt. Install ISRG Root X1 |
 | Offline start stuck on "Loading" | Turn off Fully's **Wait for Network Connection** |
 | Side-by-side photos were solid green | The graphics chip can't show pictures merged on a canvas. The page places two images next to each other instead |
+| Old bugs came back after an offline start | If the server was updated while the frame was off, the frame loaded the new page but kept the old one in its offline copy. The page now checks its saved copy and replaces it when out of date |
 | Server hung at startup | Python's web server does a reverse DNS lookup that can hang once Tailscale manages DNS. The server skips it |
 | New server version didn't show | Restarting a container keeps the old image. Recreate it |
 | Swiping down did nothing | The maker removed Android's own pull-down panel, so we made one |
